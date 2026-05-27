@@ -469,10 +469,7 @@ void MainWindow::setupUi()
         catalogSource = UserMenu;
         showCatalog();
     });
-    connect(btnUserSearch, &QPushButton::clicked, this, [this]() {
-        searchSource = UserMenu;
-        showSearchMenu();
-    });
+    connect(btnUserSearch, &QPushButton::clicked, this, &MainWindow::showUserSearchMenu);
     connect(btnBuySub, &QPushButton::clicked, this, &MainWindow::showBuySubscription);
     connect(btnWatch, &QPushButton::clicked, this, &MainWindow::showWatchFilm);
     connect(btnRate, &QPushButton::clicked, this, &MainWindow::showRateFilm);
@@ -1058,6 +1055,238 @@ void MainWindow::setupUi()
     });
 
     stackedWidget->addWidget(changeAccessWidget);
+    // ==================== ПОИСК ДЛЯ ПОЛЬЗОВАТЕЛЯ ====================
+    userSearchWidget = new QWidget();
+    QVBoxLayout *userSearchOuterLayout = new QVBoxLayout(userSearchWidget);
+
+    QLabel *userSearchTitle = new QLabel("SEARCH FILMS");
+    userSearchTitle->setAlignment(Qt::AlignCenter);
+    userSearchTitle->setStyleSheet("font-size: 22px; font-weight: bold;");
+    userSearchOuterLayout->addWidget(userSearchTitle);
+
+    // Выбор типа поиска
+    QGroupBox *userSearchTypeGroup = new QGroupBox("Search by:");
+    QHBoxLayout *userSearchTypeLayout = new QHBoxLayout(userSearchTypeGroup);
+
+    QPushButton *btnUserSearchByTitle = new QPushButton("Title");
+    QPushButton *btnUserSearchByGenre = new QPushButton("Genre");
+    QPushButton *btnUserSearchByYear = new QPushButton("Year");
+
+    btnUserSearchByTitle->setCheckable(true);
+    btnUserSearchByGenre->setCheckable(true);
+    btnUserSearchByYear->setCheckable(true);
+    btnUserSearchByTitle->setChecked(true);
+
+    userSearchTypeLayout->addWidget(btnUserSearchByTitle);
+    userSearchTypeLayout->addWidget(btnUserSearchByGenre);
+    userSearchTypeLayout->addWidget(btnUserSearchByYear);
+    userSearchOuterLayout->addWidget(userSearchTypeGroup);
+
+    // Стек для разных видов поиска
+    QStackedWidget *userSearchStack = new QStackedWidget();
+    userSearchStack->setObjectName("userSearchStack");
+
+    // --- Поиск по названию ---
+    QWidget *userTitlePage = new QWidget();
+    QVBoxLayout *userTitleLayout = new QVBoxLayout(userTitlePage);
+    QHBoxLayout *userTitleInputLayout = new QHBoxLayout();
+    QLineEdit *userTitleInput = new QLineEdit();
+    userTitleInput->setObjectName("userTitleInput");
+    userTitleInput->setPlaceholderText("Enter film title...");
+    QPushButton *btnUserTitleSearch = new QPushButton("Search");
+    userTitleInputLayout->addWidget(userTitleInput);
+    userTitleInputLayout->addWidget(btnUserTitleSearch);
+    userTitleLayout->addLayout(userTitleInputLayout);
+    userSearchStack->addWidget(userTitlePage);
+
+    // --- Поиск по жанру ---
+    QWidget *userGenrePage = new QWidget();
+    QVBoxLayout *userGenreLayout = new QVBoxLayout(userGenrePage);
+    QHBoxLayout *userGenreInputLayout = new QHBoxLayout();
+    QComboBox *userGenreCombo = new QComboBox();
+    userGenreCombo->setObjectName("userGenreCombo");
+    for (const auto& genre : GENRES) {
+        userGenreCombo->addItem(QString::fromStdString(genre));
+    }
+    QPushButton *btnUserGenreSearch = new QPushButton("Search");
+    userGenreInputLayout->addWidget(userGenreCombo);
+    userGenreInputLayout->addWidget(btnUserGenreSearch);
+    userGenreLayout->addLayout(userGenreInputLayout);
+    userSearchStack->addWidget(userGenrePage);
+
+    // --- Поиск по году ---
+    QWidget *userYearPage = new QWidget();
+    QVBoxLayout *userYearLayout = new QVBoxLayout(userYearPage);
+    QHBoxLayout *userYearInputLayout = new QHBoxLayout();
+    QLineEdit *userYearInput = new QLineEdit();
+    userYearInput->setObjectName("userYearInput");
+    userYearInput->setPlaceholderText("Enter year (e.g., 2023)...");
+    QPushButton *btnUserYearSearch = new QPushButton("Search");
+    userYearInputLayout->addWidget(userYearInput);
+    userYearInputLayout->addWidget(btnUserYearSearch);
+    userYearLayout->addLayout(userYearInputLayout);
+    userSearchStack->addWidget(userYearPage);
+
+    userSearchOuterLayout->addWidget(userSearchStack);
+
+    // Основная область: результаты слева, детали справа
+    QHBoxLayout *resultsAndDetailsLayout = new QHBoxLayout();
+
+    // Левая часть — список результатов
+    QVBoxLayout *leftLayout = new QVBoxLayout();
+    QLabel *resultsLabel = new QLabel("Search results:");
+    resultsLabel->setStyleSheet("font-weight: bold;");
+    QListWidget *userSearchResults = new QListWidget();
+    userSearchResults->setObjectName("userSearchResults");
+    userSearchResults->setFixedWidth(350);
+    leftLayout->addWidget(resultsLabel);
+    leftLayout->addWidget(userSearchResults);
+
+    // Правая часть — детали выбранного фильма
+    QVBoxLayout *rightLayout = new QVBoxLayout();
+    QLabel *detailsLabel = new QLabel("Film details:");
+    detailsLabel->setStyleSheet("font-weight: bold;");
+
+    QLabel *detailTitle = new QLabel();
+    detailTitle->setObjectName("detailTitle");
+    detailTitle->setStyleSheet("font-size: 16px; font-weight: bold;");
+    detailTitle->setWordWrap(true);
+
+    QLabel *detailYear = new QLabel();
+    detailYear->setObjectName("detailYear");
+
+    QLabel *detailRating = new QLabel();
+    detailRating->setObjectName("detailRating");
+
+    QLabel *detailGenre = new QLabel();
+    detailGenre->setObjectName("detailGenre");
+    detailGenre->setWordWrap(true);
+
+    QLabel *detailAccess = new QLabel();
+    detailAccess->setObjectName("detailAccess");
+
+    rightLayout->addWidget(detailsLabel);
+    rightLayout->addWidget(detailTitle);
+    rightLayout->addWidget(detailYear);
+    rightLayout->addWidget(detailRating);
+    rightLayout->addWidget(detailGenre);
+    rightLayout->addWidget(detailAccess);
+    rightLayout->addStretch();
+
+    resultsAndDetailsLayout->addLayout(leftLayout);
+    resultsAndDetailsLayout->addLayout(rightLayout, 1);
+    userSearchOuterLayout->addLayout(resultsAndDetailsLayout);
+
+    QPushButton *btnBackFromUserSearch = new QPushButton("Back to User Menu");
+    userSearchOuterLayout->addWidget(btnBackFromUserSearch);
+    connect(btnBackFromUserSearch, &QPushButton::clicked, this, &MainWindow::showUserMenu);
+
+    // Переключение типа поиска (делаем кнопки взаимоисключающими)
+    auto uncheckAllSearchButtons = [btnUserSearchByTitle, btnUserSearchByGenre, btnUserSearchByYear]() {
+        btnUserSearchByTitle->setChecked(false);
+        btnUserSearchByGenre->setChecked(false);
+        btnUserSearchByYear->setChecked(false);
+    };
+
+    connect(btnUserSearchByTitle, &QPushButton::clicked, this, [=]() {
+        uncheckAllSearchButtons();
+        btnUserSearchByTitle->setChecked(true);
+        userSearchStack->setCurrentIndex(0);
+    });
+    connect(btnUserSearchByGenre, &QPushButton::clicked, this, [=]() {
+        uncheckAllSearchButtons();
+        btnUserSearchByGenre->setChecked(true);
+        userSearchStack->setCurrentIndex(1);
+    });
+    connect(btnUserSearchByYear, &QPushButton::clicked, this, [=]() {
+        uncheckAllSearchButtons();
+        btnUserSearchByYear->setChecked(true);
+        userSearchStack->setCurrentIndex(2);
+    });
+
+    // Функция для отображения деталей фильма
+    auto showFilmDetails = [detailTitle, detailYear, detailRating, detailGenre, detailAccess]
+        (Film* film) {
+            if (!film) {
+                detailTitle->clear();
+                detailYear->clear();
+                detailRating->clear();
+                detailGenre->clear();
+                detailAccess->clear();
+                return;
+            }
+            detailTitle->setText(QString("Title: %1").arg(QString::fromStdString(film->getTitle())));
+            detailYear->setText(QString("Year: %1").arg(film->getYear()));
+            detailRating->setText(QString("Rating: %1 / 10").arg(film->getRating()));
+            detailGenre->setText(QString("Genre: %1").arg(QString::fromStdString(film->getGenre())));
+            detailAccess->setText(QString("Access: %1").arg(film->isAccessible() ? "Open" : "Subscription"));
+        };
+
+    // Обработчик клика по результату — показываем детали
+    connect(userSearchResults, &QListWidget::currentRowChanged, this,
+            [this, userSearchResults, showFilmDetails](int row) {
+                if (row < 0) {
+                    showFilmDetails(nullptr);
+                    return;
+                }
+                QListWidgetItem *item = userSearchResults->item(row);
+                if (!item) return;
+                QVariant filmId = item->data(Qt::UserRole);
+                if (!filmId.isValid()) return;
+                Film* film = catalog.getFilmById(filmId.toInt());
+                showFilmDetails(film);
+            });
+
+    // Функция для заполнения результатов (общая для всех типов поиска)
+    auto fillUserSearchResults = [this, userSearchResults, showFilmDetails]
+        (const std::vector<Film*>& found) {
+            userSearchResults->clear();
+            showFilmDetails(nullptr);
+            if (found.empty()) {
+                QListWidgetItem *emptyItem = new QListWidgetItem("No films found.");
+                emptyItem->setData(Qt::UserRole, QVariant());  // невалидный id
+                userSearchResults->addItem(emptyItem);
+            } else {
+                for (size_t i = 0; i < found.size(); ++i) {
+                    QString entry = QString("%1. %2 (%3)")
+                    .arg(i + 1)
+                        .arg(QString::fromStdString(found[i]->getTitle()))
+                        .arg(found[i]->getYear());
+                    QListWidgetItem *item = new QListWidgetItem(entry);
+                    item->setData(Qt::UserRole, found[i]->getId());
+                    userSearchResults->addItem(item);
+                }
+            }
+        };
+
+    // Подключаем поиск по названию
+    connect(btnUserTitleSearch, &QPushButton::clicked, this, [this, userTitleInput, fillUserSearchResults]() {
+        QString query = userTitleInput->text();
+        if (query.isEmpty()) return;
+        auto found = catalog.findFilms(query.toStdString());
+        fillUserSearchResults(found);
+    });
+
+    // Подключаем поиск по жанру
+    connect(btnUserGenreSearch, &QPushButton::clicked, this, [this, userGenreCombo, fillUserSearchResults]() {
+        std::string genre = userGenreCombo->currentText().toStdString();
+        auto found = catalog.findFilmsByGenre(genre);
+        fillUserSearchResults(found);
+    });
+
+    // Подключаем поиск по году
+    connect(btnUserYearSearch, &QPushButton::clicked, this, [this, userYearInput, fillUserSearchResults]() {
+        bool ok;
+        int year = userYearInput->text().toInt(&ok);
+        if (!ok) {
+            QMessageBox::warning(this, "Error", "Invalid year format.");
+            return;
+        }
+        auto found = catalog.findFilmsByYear(year);
+        fillUserSearchResults(found);
+    });
+
+    stackedWidget->addWidget(userSearchWidget);
 }
 
 void MainWindow::showUserMenu()
@@ -1278,4 +1507,33 @@ void MainWindow::showChangeFilmAccess()
     if (accessTitleInput) accessTitleInput->clear();
     if (accessResults) accessResults->clear();
     stackedWidget->setCurrentWidget(changeAccessWidget);
+}
+
+void MainWindow::showUserSearchMenu()
+{
+    QLineEdit *userTitleInput = userSearchWidget->findChild<QLineEdit*>("userTitleInput");
+    QLineEdit *userYearInput = userSearchWidget->findChild<QLineEdit*>("userYearInput");
+    QListWidget *userSearchResults = userSearchWidget->findChild<QListWidget*>("userSearchResults");
+    QStackedWidget *userSearchStack = userSearchWidget->findChild<QStackedWidget*>("userSearchStack");
+
+    if (userTitleInput) userTitleInput->clear();
+    if (userYearInput) userYearInput->clear();
+    if (userSearchResults) userSearchResults->clear();
+    if (userSearchStack) userSearchStack->setCurrentIndex(0);
+
+    // Очищаем детали
+    QLabel *detailTitle = userSearchWidget->findChild<QLabel*>("detailTitle");
+    QLabel *detailYear = userSearchWidget->findChild<QLabel*>("detailYear");
+    QLabel *detailRating = userSearchWidget->findChild<QLabel*>("detailRating");
+    QLabel *detailGenre = userSearchWidget->findChild<QLabel*>("detailGenre");
+    QLabel *detailIsan = userSearchWidget->findChild<QLabel*>("detailIsan");
+    QLabel *detailAccess = userSearchWidget->findChild<QLabel*>("detailAccess");
+    if (detailTitle) detailTitle->clear();
+    if (detailYear) detailYear->clear();
+    if (detailRating) detailRating->clear();
+    if (detailGenre) detailGenre->clear();
+    if (detailIsan) detailIsan->clear();
+    if (detailAccess) detailAccess->clear();
+
+    stackedWidget->setCurrentWidget(userSearchWidget);
 }

@@ -28,6 +28,7 @@ private slots:
     void showAddFilm();
     void showRemoveFilm();
     void showChangeFilmAccess();
+    void showUserSearchMenu();
 
 private:
     void setupUi();
@@ -61,6 +62,7 @@ private:
     QWidget *addFilmWidget;
     QWidget *removeFilmWidget;
     QWidget *changeAccessWidget;
+    QWidget *userSearchWidget;
 };
 
 #endif // MAINWINDOW_H
