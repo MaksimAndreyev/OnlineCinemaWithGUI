@@ -447,22 +447,16 @@ void MainWindow::setupUi()
     QPushButton *btnUserCatalog = new QPushButton("View Catalog");
     QPushButton *btnUserSearch = new QPushButton("Search Films");
     QPushButton *btnBuySub = new QPushButton("Buy Subscription");
-    QPushButton *btnWatch = new QPushButton("Watch a Film");
-    QPushButton *btnRate = new QPushButton("Rate a Film");
     QPushButton *btnLogout = new QPushButton("Log out");
 
     btnUserCatalog->setFixedSize(300, 50);
     btnUserSearch->setFixedSize(300, 50);
     btnBuySub->setFixedSize(300, 50);
-    btnWatch->setFixedSize(300, 50);
-    btnRate->setFixedSize(300, 50);
     btnLogout->setFixedSize(300, 50);
 
     userMenuLayout->addWidget(btnUserCatalog, 0, Qt::AlignCenter);
     userMenuLayout->addWidget(btnUserSearch, 0, Qt::AlignCenter);
     userMenuLayout->addWidget(btnBuySub, 0, Qt::AlignCenter);
-    userMenuLayout->addWidget(btnWatch, 0, Qt::AlignCenter);
-    userMenuLayout->addWidget(btnRate, 0, Qt::AlignCenter);
     userMenuLayout->addWidget(btnLogout, 0, Qt::AlignCenter);
 
     connect(btnUserCatalog, &QPushButton::clicked, this, [this]() {
@@ -471,8 +465,6 @@ void MainWindow::setupUi()
     });
     connect(btnUserSearch, &QPushButton::clicked, this, &MainWindow::showUserSearchMenu);
     connect(btnBuySub, &QPushButton::clicked, this, &MainWindow::showBuySubscription);
-    connect(btnWatch, &QPushButton::clicked, this, &MainWindow::showWatchFilm);
-    connect(btnRate, &QPushButton::clicked, this, &MainWindow::showRateFilm);
     connect(btnLogout, &QPushButton::clicked, this, &MainWindow::logoutUser);
 
     stackedWidget->addWidget(userMenuWidget);
@@ -549,101 +541,6 @@ void MainWindow::setupUi()
 
     stackedWidget->addWidget(buySubscriptionWidget);
 
-    // ==================== ПРОСМОТР ФИЛЬМА ====================
-    watchFilmWidget = new QWidget();
-    QVBoxLayout *watchFilmLayout = new QVBoxLayout(watchFilmWidget);
-    watchFilmLayout->setAlignment(Qt::AlignCenter);
-
-    QLabel *watchTitle = new QLabel("WATCH A FILM");
-    watchTitle->setAlignment(Qt::AlignCenter);
-    watchTitle->setStyleSheet("font-size: 24px; font-weight: bold;");
-    watchFilmLayout->addWidget(watchTitle);
-
-    QLineEdit *watchFilmInput = new QLineEdit();
-    watchFilmInput->setObjectName("watchFilmInput");
-    watchFilmInput->setPlaceholderText("Enter film title...");
-    watchFilmInput->setFixedWidth(400);
-
-    QPushButton *btnSearchFilm = new QPushButton("Search");
-    QListWidget *watchResults = new QListWidget();
-    watchResults->setObjectName("watchResults");
-
-    QPushButton *btnWatchSelected = new QPushButton("Watch Selected Film");
-    btnWatchSelected->setObjectName("btnWatchSelected");
-    QPushButton *btnBackFromWatch = new QPushButton("Back to User Menu");
-
-    btnSearchFilm->setFixedWidth(400);
-    btnWatchSelected->setFixedWidth(400);
-    btnBackFromWatch->setFixedWidth(400);
-
-    watchFilmLayout->addWidget(watchFilmInput, 0, Qt::AlignCenter);
-    watchFilmLayout->addWidget(btnSearchFilm, 0, Qt::AlignCenter);
-    watchFilmLayout->addWidget(watchResults);
-    watchFilmLayout->addWidget(btnWatchSelected, 0, Qt::AlignCenter);
-    watchFilmLayout->addWidget(btnBackFromWatch, 0, Qt::AlignCenter);
-
-    connect(btnBackFromWatch, &QPushButton::clicked, this, &MainWindow::showUserMenu);
-
-    connect(btnSearchFilm, &QPushButton::clicked, this, [this, watchFilmInput, watchResults]() {
-        watchResults->clear();
-        QString query = watchFilmInput->text();
-        if (query.isEmpty()) return;
-
-        auto found = catalog.findFilms(query.toStdString());
-        if (found.empty()) {
-            watchResults->addItem("Film not found.");
-        } else {
-            for (size_t i = 0; i < found.size(); ++i) {
-                QString entry = QString("%1. ID: %2 | Genre: %3 | Year: %4 | Rating: %5 | Access: %6")
-                .arg(i + 1)
-                    .arg(found[i]->getId())
-                    .arg(QString::fromStdString(found[i]->getGenre()))
-                    .arg(found[i]->getYear())
-                    .arg(found[i]->getRating())
-                    .arg(found[i]->isAccessible() ? "open" : "subscription");
-                watchResults->addItem(entry);
-            }
-        }
-    });
-
-    connect(btnWatchSelected, &QPushButton::clicked, this, [this, watchFilmInput, watchResults]() {
-        int row = watchResults->currentRow();
-        if (row < 0) {
-            QMessageBox::warning(this, "Error", "Please select a film from the list.");
-            return;
-        }
-
-        auto found = catalog.findFilms(watchFilmInput->text().toStdString());
-        if (row >= (int)found.size()) return;
-
-        Film* selected = found[row];
-
-        if (!selected->isAccessible() && !currentUser->hasSubscription()) {
-            QMessageBox::warning(this, "Error", "Film is unavailable. Subscription required.");
-            return;
-        }
-
-        std::string sourcePath = selected->getMetadata();
-        std::string userDir = "users/" + currentUser->getLogin();
-        std::string fileName = std::filesystem::path(sourcePath).filename().string();
-        std::string destPath = userDir + "/" + fileName;
-
-        try {
-            std::filesystem::copy(sourcePath, destPath,
-                                  std::filesystem::copy_options::overwrite_existing);
-            QString msg = QString("Film copied to your folder:\n%1").arg(QString::fromStdString(destPath));
-            if (!selected->isAccessible()) {
-                msg += "\n(subscription access)";
-            }
-            QMessageBox::information(this, "Success", msg);
-        } catch (const std::filesystem::filesystem_error& e) {
-            QMessageBox::warning(this, "Error",
-                                 QString("Could not copy film file.\n%1").arg(e.what()));
-        }
-    });
-
-    stackedWidget->addWidget(watchFilmWidget);
-
     // ==================== ОЦЕНКА ФИЛЬМА ====================
     rateFilmWidget = new QWidget();
     QVBoxLayout *rateFilmLayout = new QVBoxLayout(rateFilmWidget);
@@ -651,17 +548,16 @@ void MainWindow::setupUi()
 
     QLabel *rateTitle = new QLabel("RATE A FILM");
     rateTitle->setAlignment(Qt::AlignCenter);
-    rateTitle->setStyleSheet("font-size: 24px; font-weight: bold;");
+    rateTitle->setStyleSheet("font-size: 22px; font-weight: bold;");
     rateFilmLayout->addWidget(rateTitle);
 
-    QLineEdit *rateFilmInput = new QLineEdit();
-    rateFilmInput->setObjectName("rateFilmInput");
-    rateFilmInput->setPlaceholderText("Enter film title...");
-    rateFilmInput->setFixedWidth(400);
-
-    QPushButton *btnRateSearch = new QPushButton("Search");
-    QListWidget *rateResults = new QListWidget();
-    rateResults->setObjectName("rateResults");
+    // Информация о фильме (только для чтения)
+    QLabel *rateFilmInfo = new QLabel();
+    rateFilmInfo->setObjectName("rateFilmInfo");
+    rateFilmInfo->setAlignment(Qt::AlignCenter);
+    rateFilmInfo->setStyleSheet("font-size: 14px; margin: 10px;");
+    rateFilmInfo->setWordWrap(true);
+    rateFilmLayout->addWidget(rateFilmInfo);
 
     QComboBox *scoreCombo = new QComboBox();
     scoreCombo->setObjectName("scoreCombo");
@@ -677,15 +573,11 @@ void MainWindow::setupUi()
     reviewText->setFixedWidth(400);
 
     QPushButton *btnSubmitReview = new QPushButton("Submit Review");
-    QPushButton *btnBackFromRate = new QPushButton("Back to User Menu");
+    QPushButton *btnBackFromRate = new QPushButton("Back");
 
-    btnRateSearch->setFixedWidth(400);
     btnSubmitReview->setFixedWidth(400);
     btnBackFromRate->setFixedWidth(400);
 
-    rateFilmLayout->addWidget(rateFilmInput, 0, Qt::AlignCenter);
-    rateFilmLayout->addWidget(btnRateSearch, 0, Qt::AlignCenter);
-    rateFilmLayout->addWidget(rateResults);
     rateFilmLayout->addWidget(new QLabel("Your rating (1-10):"), 0, Qt::AlignCenter);
     rateFilmLayout->addWidget(scoreCombo, 0, Qt::AlignCenter);
     rateFilmLayout->addWidget(new QLabel("Your review (optional):"), 0, Qt::AlignCenter);
@@ -693,42 +585,28 @@ void MainWindow::setupUi()
     rateFilmLayout->addWidget(btnSubmitReview, 0, Qt::AlignCenter);
     rateFilmLayout->addWidget(btnBackFromRate, 0, Qt::AlignCenter);
 
-    connect(btnBackFromRate, &QPushButton::clicked, this, &MainWindow::showUserMenu);
+    // Сохраняем id оцениваемого фильма
+    // Используем QLabel с objectName "rateFilmId" как скрытое хранилище
+    QLabel *rateFilmIdLabel = new QLabel();
+    rateFilmIdLabel->setObjectName("rateFilmIdLabel");
+    rateFilmIdLabel->setVisible(false);
+    rateFilmLayout->addWidget(rateFilmIdLabel);
 
-    connect(btnRateSearch, &QPushButton::clicked, this, [this, rateFilmInput, rateResults]() {
-        rateResults->clear();
-        QString query = rateFilmInput->text();
-        if (query.isEmpty()) return;
+    connect(btnBackFromRate, &QPushButton::clicked, this, &MainWindow::showUserSearchMenu);
 
-        auto found = catalog.findFilms(query.toStdString());
-        if (found.empty()) {
-            rateResults->addItem("Film not found.");
-        } else {
-            for (size_t i = 0; i < found.size(); ++i) {
-                QString entry = QString("%1. ID: %2 | Genre: %3 | Year: %4 | Rating: %5")
-                .arg(i + 1)
-                    .arg(found[i]->getId())
-                    .arg(QString::fromStdString(found[i]->getGenre()))
-                    .arg(found[i]->getYear())
-                    .arg(found[i]->getRating());
-                rateResults->addItem(entry);
-            }
-        }
-    });
-
-    connect(btnSubmitReview, &QPushButton::clicked, this, [this, rateFilmInput, rateResults, scoreCombo, reviewText]() {
-        int row = rateResults->currentRow();
-        if (row < 0) {
-            QMessageBox::warning(this, "Error", "Please select a film from the list.");
+    connect(btnSubmitReview, &QPushButton::clicked, this, [this, scoreCombo, reviewText]() {
+        QLabel *filmIdLabel = rateFilmWidget->findChild<QLabel*>("rateFilmIdLabel");
+        if (!filmIdLabel || filmIdLabel->text().isEmpty()) {
+            QMessageBox::warning(this, "Error", "No film selected.");
             return;
         }
 
-        auto found = catalog.findFilms(rateFilmInput->text().toStdString());
-        if (row >= (int)found.size()) return;
-
-        Film* selected = found[row];
-        int score = scoreCombo->currentData().toInt();
-        std::string text = reviewText->toPlainText().toStdString();
+        int filmId = filmIdLabel->text().toInt();
+        Film* selected = catalog.getFilmById(filmId);
+        if (!selected) {
+            QMessageBox::warning(this, "Error", "Film not found.");
+            return;
+        }
 
         // Проверяем, не оставлял ли уже отзыв
         for (const auto& review : reviews) {
@@ -739,6 +617,9 @@ void MainWindow::setupUi()
             }
         }
 
+        int score = scoreCombo->currentData().toInt();
+        std::string text = reviewText->toPlainText().toStdString();
+
         // Обрезаем текст до 500 символов
         if (text.length() > 500) {
             text = text.substr(0, 500);
@@ -748,9 +629,9 @@ void MainWindow::setupUi()
         QMessageBox::information(this, "Success",
                                  QString("Review added! Film rating updated to %1").arg(selected->getRating()));
 
-        rateResults->clear();
-        rateFilmInput->clear();
         reviewText->clear();
+        scoreCombo->setCurrentIndex(0);
+        showUserSearchMenu();  // возвращаемся к поиску
     });
 
     stackedWidget->addWidget(rateFilmWidget);
@@ -1165,21 +1046,31 @@ void MainWindow::setupUi()
     QLabel *detailAccess = new QLabel();
     detailAccess->setObjectName("detailAccess");
 
-    QPushButton *btnWatchFromSearch = new QPushButton("Watch Film");
-    btnWatchFromSearch->setObjectName("btnWatchFromSearch");
-    btnWatchFromSearch->setEnabled(false);  // изначально неактивна, пока фильм не выбран
-    btnWatchFromSearch->setFixedWidth(200);
-
-    rightLayout->addSpacing(15);
-    rightLayout->addWidget(btnWatchFromSearch, 0, Qt::AlignLeft);
-    rightLayout->addStretch();
-
     rightLayout->addWidget(detailsLabel);
     rightLayout->addWidget(detailTitle);
     rightLayout->addWidget(detailYear);
     rightLayout->addWidget(detailRating);
     rightLayout->addWidget(detailGenre);
     rightLayout->addWidget(detailAccess);
+
+    QHBoxLayout *actionButtonsLayout = new QHBoxLayout();
+
+    QPushButton *btnWatchFromSearch = new QPushButton("Watch Film");
+    btnWatchFromSearch->setObjectName("btnWatchFromSearch");
+    btnWatchFromSearch->setEnabled(false);
+    btnWatchFromSearch->setFixedWidth(150);
+
+    QPushButton *btnRateFromSearch = new QPushButton("Rate Film");
+    btnRateFromSearch->setObjectName("btnRateFromSearch");
+    btnRateFromSearch->setEnabled(false);
+    btnRateFromSearch->setFixedWidth(150);
+
+    actionButtonsLayout->addWidget(btnWatchFromSearch);
+    actionButtonsLayout->addWidget(btnRateFromSearch);
+    actionButtonsLayout->addStretch();
+
+    rightLayout->addSpacing(15);
+    rightLayout->addLayout(actionButtonsLayout);
     rightLayout->addStretch();
 
     resultsAndDetailsLayout->addLayout(leftLayout);
@@ -1223,7 +1114,9 @@ void MainWindow::setupUi()
                 detailGenre->clear();
                 detailAccess->clear();
                 QPushButton *btnWatch = userSearchWidget->findChild<QPushButton*>("btnWatchFromSearch");
+                QPushButton *btnRate = userSearchWidget->findChild<QPushButton*>("btnRateFromSearch");
                 if (btnWatch) btnWatch->setEnabled(false);
+                if (btnRate) btnRate->setEnabled(false);
                 return;
             }
             detailTitle->setText(QString("Title: %1").arg(QString::fromStdString(film->getTitle())));
@@ -1231,9 +1124,10 @@ void MainWindow::setupUi()
             detailRating->setText(QString("Rating: %1 / 10").arg(film->getRating()));
             detailGenre->setText(QString("Genre: %1").arg(QString::fromStdString(film->getGenre())));
             detailAccess->setText(QString("Access: %1").arg(film->isAccessible() ? "Open" : "Subscription"));
-
             QPushButton *btnWatch = userSearchWidget->findChild<QPushButton*>("btnWatchFromSearch");
+            QPushButton *btnRate = userSearchWidget->findChild<QPushButton*>("btnRateFromSearch");
             if (btnWatch) btnWatch->setEnabled(true);
+            if (btnRate) btnRate->setEnabled(true);
         };
 
     // Обработчик клика по результату — показываем детали
@@ -1295,6 +1189,22 @@ void MainWindow::setupUi()
             QMessageBox::warning(this, "Error",
                                  QString("Could not copy film file.\n%1").arg(e.what()));
         }
+    });
+
+    connect(btnRateFromSearch, &QPushButton::clicked, this, [this, userSearchResults]() {
+        int row = userSearchResults->currentRow();
+        if (row < 0) return;
+
+        QListWidgetItem *item = userSearchResults->item(row);
+        if (!item) return;
+
+        QVariant filmId = item->data(Qt::UserRole);
+        if (!filmId.isValid()) return;
+
+        Film* selected = catalog.getFilmById(filmId.toInt());
+        if (!selected) return;
+
+        showRateFilmForFilm(selected);
     });
 
     // Функция для заполнения результатов (общая для всех типов поиска)
@@ -1363,23 +1273,30 @@ void MainWindow::showBuySubscription()
     stackedWidget->setCurrentWidget(buySubscriptionWidget);
 }
 
-void MainWindow::showWatchFilm()
+void MainWindow::showRateFilmForFilm(Film* film)
 {
-    QLineEdit *input = watchFilmWidget->findChild<QLineEdit*>("watchFilmInput");
-    QListWidget *results = watchFilmWidget->findChild<QListWidget*>("watchResults");
-    if (input) input->clear();
-    if (results) results->clear();
-    stackedWidget->setCurrentWidget(watchFilmWidget);
-}
+    if (!film) return;
 
-void MainWindow::showRateFilm()
-{
-    QLineEdit *input = rateFilmWidget->findChild<QLineEdit*>("rateFilmInput");
-    QListWidget *results = rateFilmWidget->findChild<QListWidget*>("rateResults");
-    QTextEdit *text = rateFilmWidget->findChild<QTextEdit*>("reviewText");
-    if (input) input->clear();
-    if (results) results->clear();
-    if (text) text->clear();
+    QLabel *rateFilmInfo = rateFilmWidget->findChild<QLabel*>("rateFilmInfo");
+    QLabel *rateFilmIdLabel = rateFilmWidget->findChild<QLabel*>("rateFilmIdLabel");
+    QComboBox *scoreCombo = rateFilmWidget->findChild<QComboBox*>("scoreCombo");
+    QTextEdit *reviewText = rateFilmWidget->findChild<QTextEdit*>("reviewText");
+
+    if (rateFilmInfo) {
+        rateFilmInfo->setText(QString("%1 (%2)\nGenre: %3 | Rating: %4 / 10")
+                                  .arg(QString::fromStdString(film->getTitle()))
+                                  .arg(film->getYear())
+                                  .arg(QString::fromStdString(film->getGenre()))
+                                  .arg(film->getRating()));
+    }
+
+    if (rateFilmIdLabel) {
+        rateFilmIdLabel->setText(QString::number(film->getId()));
+    }
+
+    if (scoreCombo) scoreCombo->setCurrentIndex(0);
+    if (reviewText) reviewText->clear();
+
     stackedWidget->setCurrentWidget(rateFilmWidget);
 }
 

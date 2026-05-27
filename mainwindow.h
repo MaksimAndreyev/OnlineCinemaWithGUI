@@ -3,6 +3,7 @@
 
 #include <QMainWindow>
 #include <QStackedWidget>
+#include "classes.h"
 
 class MainWindow : public QMainWindow
 {
@@ -20,15 +21,14 @@ private slots:
     void showRegisterMenu();
     void showAdminLogin();
     void showUserMenu();
+    void showUserSearchMenu();
     void showBuySubscription();
-    void showWatchFilm();
-    void showRateFilm();
+    void showRateFilmForFilm(Film* film);
     void logoutUser();
     void showAdminMenu();
     void showAddFilm();
     void showRemoveFilm();
     void showChangeFilmAccess();
-    void showUserSearchMenu();
 
 private:
     void setupUi();
@@ -56,7 +56,6 @@ private:
     QWidget *adminLoginWidget;
     QWidget *userMenuWidget;
     QWidget *buySubscriptionWidget;
-    QWidget *watchFilmWidget;
     QWidget *rateFilmWidget;
     QWidget *adminMenuWidget;
     QWidget *addFilmWidget;
