@@ -1165,6 +1165,15 @@ void MainWindow::setupUi()
     QLabel *detailAccess = new QLabel();
     detailAccess->setObjectName("detailAccess");
 
+    QPushButton *btnWatchFromSearch = new QPushButton("Watch Film");
+    btnWatchFromSearch->setObjectName("btnWatchFromSearch");
+    btnWatchFromSearch->setEnabled(false);  // изначально неактивна, пока фильм не выбран
+    btnWatchFromSearch->setFixedWidth(200);
+
+    rightLayout->addSpacing(15);
+    rightLayout->addWidget(btnWatchFromSearch, 0, Qt::AlignLeft);
+    rightLayout->addStretch();
+
     rightLayout->addWidget(detailsLabel);
     rightLayout->addWidget(detailTitle);
     rightLayout->addWidget(detailYear);
@@ -1205,7 +1214,7 @@ void MainWindow::setupUi()
     });
 
     // Функция для отображения деталей фильма
-    auto showFilmDetails = [detailTitle, detailYear, detailRating, detailGenre, detailAccess]
+    auto showFilmDetails = [this, detailTitle, detailYear, detailRating, detailGenre, detailAccess]
         (Film* film) {
             if (!film) {
                 detailTitle->clear();
@@ -1213,6 +1222,8 @@ void MainWindow::setupUi()
                 detailRating->clear();
                 detailGenre->clear();
                 detailAccess->clear();
+                QPushButton *btnWatch = userSearchWidget->findChild<QPushButton*>("btnWatchFromSearch");
+                if (btnWatch) btnWatch->setEnabled(false);
                 return;
             }
             detailTitle->setText(QString("Title: %1").arg(QString::fromStdString(film->getTitle())));
@@ -1220,6 +1231,9 @@ void MainWindow::setupUi()
             detailRating->setText(QString("Rating: %1 / 10").arg(film->getRating()));
             detailGenre->setText(QString("Genre: %1").arg(QString::fromStdString(film->getGenre())));
             detailAccess->setText(QString("Access: %1").arg(film->isAccessible() ? "Open" : "Subscription"));
+
+            QPushButton *btnWatch = userSearchWidget->findChild<QPushButton*>("btnWatchFromSearch");
+            if (btnWatch) btnWatch->setEnabled(true);
         };
 
     // Обработчик клика по результату — показываем детали
@@ -1236,6 +1250,52 @@ void MainWindow::setupUi()
                 Film* film = catalog.getFilmById(filmId.toInt());
                 showFilmDetails(film);
             });
+
+    connect(btnWatchFromSearch, &QPushButton::clicked, this, [this, userSearchResults]() {
+        int row = userSearchResults->currentRow();
+        if (row < 0) return;
+
+        QListWidgetItem *item = userSearchResults->item(row);
+        if (!item) return;
+
+        QVariant filmId = item->data(Qt::UserRole);
+        if (!filmId.isValid()) return;
+
+        Film* selected = catalog.getFilmById(filmId.toInt());
+        if (!selected) return;
+
+        // Проверка доступа
+        if (!selected->isAccessible() && !currentUser->hasSubscription()) {
+            QMessageBox::warning(this, "Access Denied",
+                                 "This film requires a subscription.\nPlease buy a subscription first.");
+            return;
+        }
+
+        // Копирование файла
+        std::string sourcePath = selected->getMetadata();
+        std::string userDir = "users/" + currentUser->getLogin();
+        std::string fileName = std::filesystem::path(sourcePath).filename().string();
+        std::string destPath = userDir + "/" + fileName;
+
+        if (std::filesystem::exists(destPath)) {
+            QMessageBox::information(this, "Already Downloaded",
+                                     QString("You already have this film in your folder:\n%1").arg(QString::fromStdString(destPath)));
+            return;
+        }
+
+        try {
+            std::filesystem::copy(sourcePath, destPath,
+                                  std::filesystem::copy_options::overwrite_existing);
+            QString msg = QString("Film copied to your folder:\n%1").arg(QString::fromStdString(destPath));
+            if (!selected->isAccessible()) {
+                msg += "\n(subscription access)";
+            }
+            QMessageBox::information(this, "Success", msg);
+        } catch (const std::filesystem::filesystem_error& e) {
+            QMessageBox::warning(this, "Error",
+                                 QString("Could not copy film file.\n%1").arg(e.what()));
+        }
+    });
 
     // Функция для заполнения результатов (общая для всех типов поиска)
     auto fillUserSearchResults = [this, userSearchResults, showFilmDetails]
