@@ -819,7 +819,7 @@ void MainWindow::setupUi()
     btnRateFromSearch->setEnabled(false);
     btnRateFromSearch->setFixedWidth(150);
 
-    btnWatchFromSearch->setText("▶️ Watch Film");
+    btnWatchFromSearch->setText("▶️ Download Film");
     btnWatchFromSearch->setStyleSheet("background-color: #ccffcc; color: black;");
     btnRateFromSearch->setText("⭐ Rate Film");
     btnRateFromSearch->setStyleSheet("background-color: #87cefa; color: black;");
@@ -941,7 +941,7 @@ void MainWindow::setupUi()
         try {
             std::filesystem::copy(sourcePath, destPath,
                                   std::filesystem::copy_options::overwrite_existing);
-            QString msg = QString("Film copied to your folder:\n%1").arg(QString::fromStdString(destPath));
+            QString msg = QString("Film downloaded to your folder:\n%1").arg(QString::fromStdString(destPath));
             if (!selected->isAccessible()) {
                 msg += "\n(subscription access)";
             }
