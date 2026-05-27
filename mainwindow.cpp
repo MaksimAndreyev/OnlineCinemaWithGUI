@@ -71,6 +71,12 @@ void MainWindow::setupUi()
     btnAdmin->setFixedSize(250, 50);
     btnExit->setFixedSize(250, 50);
 
+    btnCatalog->setText("📋 View Catalog");
+    btnSearch->setText("🔍 Search Films");
+    btnLogin->setText("👤 Log in as User");
+    btnAdmin->setText("🔐 Log in as Administrator");
+    btnExit->setText("🚪 Exit");
+
     mainLayout->addWidget(btnCatalog, 0, Qt::AlignCenter);
     mainLayout->addWidget(btnSearch, 0, Qt::AlignCenter);
     mainLayout->addWidget(btnLogin, 0, Qt::AlignCenter);
@@ -105,6 +111,7 @@ void MainWindow::setupUi()
     catalogLayout->addWidget(filmList);
 
     QPushButton *btnBackFromCatalog = new QPushButton("Back to Main Menu");
+    btnBackFromCatalog->setText("🔙 Back to Main Menu");
     catalogLayout->addWidget(btnBackFromCatalog);
     connect(btnBackFromCatalog, &QPushButton::clicked, this, &MainWindow::handleBackFromCatalog);
 
@@ -126,6 +133,10 @@ void MainWindow::setupUi()
     QPushButton *btnSearchByGenre = new QPushButton("Search by Genre");
     QPushButton *btnSearchByYear = new QPushButton("Search by Year");
 
+    btnSearchByTitle->setText("📝 Search by Title");
+    btnSearchByGenre->setText("🎭 Search by Genre");
+    btnSearchByYear->setText("📅 Search by Year");
+
     searchTypeLayout->addWidget(btnSearchByTitle);
     searchTypeLayout->addWidget(btnSearchByGenre);
     searchTypeLayout->addWidget(btnSearchByYear);
@@ -142,6 +153,7 @@ void MainWindow::setupUi()
     titleInput->setPlaceholderText("Enter film title...");
     titleInput->setObjectName("titleInput");
     QPushButton *btnSearchTitle = new QPushButton("Search");
+    btnSearchTitle->setText("🔍 Search");
     QListWidget *titleResults = new QListWidget();
     titleResults->setObjectName("titleResults");
     titleSearchLayout->addWidget(new QLabel("Film title:"));
@@ -158,6 +170,7 @@ void MainWindow::setupUi()
         genreCombo->addItem(QString::fromStdString(genre));
     }
     QPushButton *btnSearchGenre = new QPushButton("Search");
+    btnSearchGenre->setText("🔍 Search");
     QListWidget *genreResults = new QListWidget();
     genreResults->setObjectName("genreResults");
     genreSearchLayout->addWidget(new QLabel("Select genre:"));
@@ -172,6 +185,7 @@ void MainWindow::setupUi()
     yearInput->setPlaceholderText("Enter year (e.g., 2023)...");
     yearInput->setObjectName("yearInput");
     QPushButton *btnSearchYear = new QPushButton("Search");
+    btnSearchYear->setText("🔍 Search");
     QListWidget *yearResults = new QListWidget();
     yearResults->setObjectName("yearResults");
     yearSearchLayout->addWidget(new QLabel("Release year:"));
@@ -185,6 +199,7 @@ void MainWindow::setupUi()
     searchLayout->addWidget(searchStack);
 
     QPushButton *btnBackFromSearch = new QPushButton("Back to Main Menu");
+    btnBackFromSearch->setText("🔙 Back to Main Menu");
     searchLayout->addWidget(btnBackFromSearch);
     connect(btnBackFromSearch, &QPushButton::clicked, this, &MainWindow::handleBackFromSearch);
 
@@ -298,6 +313,10 @@ void MainWindow::setupUi()
     btnGoRegister->setFixedWidth(300);
     btnBackFromLogin->setFixedWidth(300);
 
+    btnLoginUser->setText("🔑 Log In");
+    btnGoRegister->setText("📝 Register New User");
+    btnBackFromLogin->setText("🔙 Back to Main Menu");
+
     loginLayout->addWidget(loginInput, 0, Qt::AlignCenter);
     loginLayout->addWidget(passwordInput, 0, Qt::AlignCenter);
     loginLayout->addWidget(btnLoginUser, 0, Qt::AlignCenter);
@@ -352,6 +371,9 @@ void MainWindow::setupUi()
 
     btnRegister->setFixedWidth(300);
     btnBackFromRegister->setFixedWidth(300);
+
+    btnRegister->setText("✅ Register");
+    btnBackFromRegister->setText("🔙 Back to Login");
 
     registerLayout->addWidget(regLoginInput, 0, Qt::AlignCenter);
     registerLayout->addWidget(regPasswordInput, 0, Qt::AlignCenter);
@@ -454,6 +476,11 @@ void MainWindow::setupUi()
     btnBuySub->setFixedSize(300, 50);
     btnLogout->setFixedSize(300, 50);
 
+    btnUserCatalog->setText("📋 View Catalog");
+    btnUserSearch->setText("🔍 Search Films");
+    btnBuySub->setText("💳 Buy Subscription");
+    btnLogout->setText("🚪 Log out");
+
     userMenuLayout->addWidget(btnUserCatalog, 0, Qt::AlignCenter);
     userMenuLayout->addWidget(btnUserSearch, 0, Qt::AlignCenter);
     userMenuLayout->addWidget(btnBuySub, 0, Qt::AlignCenter);
@@ -496,6 +523,9 @@ void MainWindow::setupUi()
 
     btnConfirmBuy->setFixedWidth(300);
     btnBackFromBuy->setFixedWidth(300);
+
+    btnConfirmBuy->setText("✅ Activate Subscription");
+    btnBackFromBuy->setText("🔙 Back to User Menu");
 
     buySubLayout->addWidget(periodCombo, 0, Qt::AlignCenter);
     buySubLayout->addWidget(activationCodeInput, 0, Qt::AlignCenter);
@@ -577,6 +607,9 @@ void MainWindow::setupUi()
 
     btnSubmitReview->setFixedWidth(400);
     btnBackFromRate->setFixedWidth(400);
+
+    btnSubmitReview->setText("📝 Submit Review");
+    btnBackFromRate->setText("🔙 Back");
 
     rateFilmLayout->addWidget(new QLabel("Your rating (1-10):"), 0, Qt::AlignCenter);
     rateFilmLayout->addWidget(scoreCombo, 0, Qt::AlignCenter);
@@ -952,6 +985,9 @@ void MainWindow::setupUi()
     QPushButton *btnUserSearchByTitle = new QPushButton("Title");
     QPushButton *btnUserSearchByGenre = new QPushButton("Genre");
     QPushButton *btnUserSearchByYear = new QPushButton("Year");
+    btnUserSearchByTitle->setText("📝 Title");
+    btnUserSearchByGenre->setText("🎭 Genre");
+    btnUserSearchByYear->setText("📅 Year");
 
     btnUserSearchByTitle->setCheckable(true);
     btnUserSearchByGenre->setCheckable(true);
@@ -975,6 +1011,7 @@ void MainWindow::setupUi()
     userTitleInput->setObjectName("userTitleInput");
     userTitleInput->setPlaceholderText("Enter film title...");
     QPushButton *btnUserTitleSearch = new QPushButton("Search");
+    btnUserTitleSearch->setText("🔍 Search");
     userTitleInputLayout->addWidget(userTitleInput);
     userTitleInputLayout->addWidget(btnUserTitleSearch);
     userTitleLayout->addLayout(userTitleInputLayout);
@@ -990,6 +1027,7 @@ void MainWindow::setupUi()
         userGenreCombo->addItem(QString::fromStdString(genre));
     }
     QPushButton *btnUserGenreSearch = new QPushButton("Search");
+    btnUserGenreSearch->setText("🔍 Search");
     userGenreInputLayout->addWidget(userGenreCombo);
     userGenreInputLayout->addWidget(btnUserGenreSearch);
     userGenreLayout->addLayout(userGenreInputLayout);
@@ -1003,6 +1041,7 @@ void MainWindow::setupUi()
     userYearInput->setObjectName("userYearInput");
     userYearInput->setPlaceholderText("Enter year (e.g., 2023)...");
     QPushButton *btnUserYearSearch = new QPushButton("Search");
+    btnUserYearSearch->setText("🔍 Search");
     userYearInputLayout->addWidget(userYearInput);
     userYearInputLayout->addWidget(btnUserYearSearch);
     userYearLayout->addLayout(userYearInputLayout);
@@ -1065,6 +1104,9 @@ void MainWindow::setupUi()
     btnRateFromSearch->setEnabled(false);
     btnRateFromSearch->setFixedWidth(150);
 
+    btnWatchFromSearch->setText("▶️ Watch Film");
+    btnRateFromSearch->setText("⭐ Rate Film");
+
     actionButtonsLayout->addWidget(btnWatchFromSearch);
     actionButtonsLayout->addWidget(btnRateFromSearch);
     actionButtonsLayout->addStretch();
@@ -1078,6 +1120,7 @@ void MainWindow::setupUi()
     userSearchOuterLayout->addLayout(resultsAndDetailsLayout);
 
     QPushButton *btnBackFromUserSearch = new QPushButton("Back to User Menu");
+    btnBackFromUserSearch->setText("🔙 Back to User Menu");
     userSearchOuterLayout->addWidget(btnBackFromUserSearch);
     connect(btnBackFromUserSearch, &QPushButton::clicked, this, &MainWindow::showUserMenu);
 
